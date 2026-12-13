@@ -1,20 +1,20 @@
 # MultiKDE
 
-[![Actions Status](https://github.com/noilreed/MultiKDE.jl/workflows/CI/badge.svg)](https://github.com/noilreed/MultiKDE.jl/actions)
-[![codecov](https://codecov.io/gh/noilreed/MultiKDE.jl/branch/main/graph/badge.svg)](https://app.codecov.io/gh/noilreed/MultiKDE.jl)
+[![Actions Status](https://github.com/pizhn/MultiKDE.jl/workflows/CI/badge.svg)](https://github.com/pizhn/MultiKDE.jl/actions)
+[![codecov](https://codecov.io/gh/pizhn/MultiKDE.jl/branch/main/graph/badge.svg)](https://app.codecov.io/gh/pizhn/MultiKDE.jl)
 
 
-A kernel density estimation library, what make this one different from other Julia KDE libraries are:
-1. Multidimension: Using [product kernel](https://csyue.nccu.edu.tw/ch/Kernel%20Estimation(Ref).pdf) to estimate multi-dimensional kernel density. 
-2. Lazy evaluation: Doesn't pre-initialize a KDE, only evaluate points when necessary. 
-3. Categorical distribution: This library supports categorical KDE using two specific kernel functions [Wang-Ryzin](https://academic.oup.com/biomet/article-abstract/68/1/301/237752?redirectedFrom=fulltext) and [Aitchson-Aitken](https://academic.oup.com/biomet/article-abstract/63/3/413/270829?redirectedFrom=fulltext), in which the former one is for categorical distribution that is ordered (age, amount...), the latter is for categorical distribution that is unordered (sex, the face of the coin...). When using unordered categorical distribution, non-numeric objects are also supported. 
+MultiKDE is a Julia kernel density estimation library with three main features.
+1. **Multidimensional KDE** uses a [product kernel](https://csyue.nccu.edu.tw/ch/Kernel%20Estimation(Ref).pdf) to combine dimensions.
+2. **Lazy evaluation** computes the density only at the points you request.
+3. **Categorical KDE** uses [Wang-Ryzin](https://academic.oup.com/biomet/article-abstract/68/1/301/237752?redirectedFrom=fulltext) for ordered categories and [Aitchison-Aitken](https://academic.oup.com/biomet/article-abstract/63/3/413/270829?redirectedFrom=fulltext) for unordered categories, including non-numeric labels.
 
 
 ## Use
 ### Example <sub><sup>[[notebook]](https://github.com/pizhn/notebook/blob/main/MultiKDE_demo/demo.ipynb)</sup></sub>
 
 
-#### One-dimension KDE
+#### One-dimensional KDE
 
 ```julia
 
@@ -29,7 +29,7 @@ granularity_1d = 100
 x = Vector(LinRange(minimum(observations), maximum(observations), granularity_1d))
 ys = []
 for bw in bws
-    kde = KDEUniv(ContinuousDim(), bw, observations, MultiKDE.gaussian)
+    kde = KDEUniv(ContinuousDim(), bw, observations)
     y = [MultiKDE.pdf(kde, _x, keep_all=false) for _x in x]
     push!(ys, y)
 end
@@ -37,13 +37,13 @@ end
 # Plot
 highest = maximum([maximum(y) for y in ys])
 plot(x, ys, label=bws, fmt=:svg)
-plot!(observations, [highest+0.05 for _ in 1:length(ys)], seriestype=:scatter, label="observations", size=(900, 450), legend=:outertopright)
+plot!(observations, [highest+0.05 for _ in 1:length(observations)], seriestype=:scatter, label="observations", size=(900, 450), legend=:outertopright)
 
 ```
 
 ![1d KDE visualization](https://raw.githubusercontent.com/pizhn/notebook/842a60e81bad431dd70c6e04eb93f82ff10c1cda/MultiKDE_demo/dim1.svg)
 
-#### Multi-dimension KDE
+#### Multidimensional KDE
 
 
 ```julia
@@ -79,13 +79,26 @@ plot!(observations_x1, observations_x2, [highest for _ in 1:length(observations)
 
 ![2d KDE visualization](https://raw.githubusercontent.com/pizhn/notebook/842a60e81bad431dd70c6e04eb93f82ff10c1cda/MultiKDE_demo/dim2.svg)
 
-<!-- ### Categorical (TBA) -->
+#### Categorical KDE
+
+Use `CategoricalDim(k)` for ordered ranks. For unordered labels, list all `k` possible values under the corresponding dimension number.
+
+```julia
+using MultiKDE
+
+dims = [CategoricalDim(5), UnorderedCategoricalDim(2)]
+observations = [[3, "red"], [4, "blue"], [3, "blue"]]
+kde = KDEMulti(dims, [0.2, 0.1], observations, Dict(2 => ["red", "blue"]))
+p = MultiKDE.pdf(kde, [3, "red"]) / length(observations)
+```
+
+`KDEMulti` sums the kernel contributions. Divide by the number of observations for the average, as above. Use `rand(kde, n)` to draw samples or `pdf_grid(kde, 1:5, ["red", "blue"])` to evaluate a grid.
 
 ## Post
-[MultiKDE.jl: A Lazy Evaluation Multivariate Kernel Density Estimator](https://pizhn.github.io/2021/06/22/MultiKDE.jl-a-lazy-evaluation-multivariate-kernel-density-estimator.html)
+[MultiKDE.jl: A Lazy Evaluation Multivariate Kernel Density Estimator](https://pizhn.github.io/2021/06/22/MultiKDE.jl-A-lazy-evaluation-multivariate-kernel-density-estimator.html)
 
-## Liscense
-Licensed under [MIT Liscense](https://github.com/pizhn/MultiKDE.jl/blob/main/LICENSE).
+## License
+Licensed under [MIT License](https://github.com/pizhn/MultiKDE.jl/blob/main/LICENSE).
 
 ## Contact
 ping69852@gmail.com
